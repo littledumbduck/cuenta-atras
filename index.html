@@ -739,9 +739,9 @@ function start3d() {
     const box = $('#song'); let kin = $('#kin'); if (!kin) { kin = document.createElement('div'); kin.id = 'kin'; kin.setAttribute('aria-hidden', 'true'); box.appendChild(kin); }
     let kinLine = -1;
     function kinShow(li, t) {
-      kinLine = li; const [t0, txt] = LYRICS[li], words = txt.split(/\s+/), dur = Math.min(4, (LYRICS[li + 1] ? LYRICS[li + 1][0] : t0 + 3) - t0), per = Math.min(.3, dur * .7 / words.length), late = Math.max(0, t - t0);
+      kinLine = li; const [t0, txt] = LYRICS[li], words = txt.split(/\s+/), dur = Math.min(4, (LYRICS[li + 1] ? LYRICS[li + 1][0] : t0 + 3) - t0), count = /^\(one/i.test(txt), per = count ? .46 : Math.min(.3, dur * .7 / words.length), late = Math.max(0, t - t0);
       const p = document.createElement('p'); p.style.setProperty('--rot', (li % 2 ? 2 : -3) + 'deg');
-      words.forEach((w, i) => { const sp = document.createElement('span'); sp.textContent = w; if (BIG.test(w.replace(/[^a-z']/gi, ''))) sp.className = 'big'; sp.style.animationDelay = (i * per - late).toFixed(2) + 's'; p.appendChild(sp); });
+      words.forEach((w, i) => { const sp = document.createElement('span'); sp.textContent = w; if (count || BIG.test(w.replace(/[^a-z']/gi, ''))) sp.className = 'big'; sp.style.animationDelay = (i * per - late).toFixed(2) + 's'; p.appendChild(sp); });
       kin.replaceChildren(p);
     }
 
@@ -763,7 +763,7 @@ function start3d() {
           if (lastLine >= 0 && li === lastLine + 1) { if (chorus) pulse = 1; if (HOOKS.some(h => Math.abs(h - LYRICS[li][0]) < .05)) { burstH(R(-.25, .25) * W, -H * .1, 7); shake = .7; } }
           lastLine = li;
         }
-        const kinOn = chorus && t >= 0 && t < 129.5 && li >= 0; box.classList.toggle('kin', kinOn);
+        const kinOn = (chorus || (t >= 37.84 && t < 39.22)) && t >= 0 && t < 129.5 && li >= 0; box.classList.toggle('kin', kinOn);
         if (kinOn && li !== kinLine) kinShow(li, t); if (!kinOn) kinLine = -1;
         // pocos corazones flotando
         if (t >= 0 && Math.random() < dt * (chorus ? .45 : .18)) emit(R(-.55, .55) * W, -H * .62, R(-6, -1), R(-.3, .3), R(.8, 1.6), 0, R(.18, .3), 11, 0);
