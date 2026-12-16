@@ -25,9 +25,24 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
 #lang:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
 #ev{background:#fff;color:#2b1526;border-radius:26px;padding:10px 20px;font-size:17px;line-height:1.25;box-shadow:0 6px 0 #e0a800}
 #ev b{font-variant-numeric:tabular-nums;color:#c2185b}
-#ev button{all:unset;cursor:pointer;color:#c2185b;min-height:28px}
-#ev button:focus-visible,#song button:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
-#song{position:fixed;inset:0;z-index:5;background:#ff2f86;color:#3a1030;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px 20px}
+#foot button:focus-visible,#song button:focus-visible,#clues button:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+#open{min-height:44px;border:0;border-radius:22px;background:#ff2f86;color:#fff;font:400 18px/1 "Titan One",system-ui,sans-serif;padding:0 20px;cursor:pointer;box-shadow:0 6px 0 #c2185b}
+#open[hidden]{display:none}
+#clues{position:fixed;inset:0;z-index:5;background:#ffce1f;color:#3a1030;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 20px 24px}
+#clues[hidden]{display:none}
+#clues>div{max-width:620px;margin:0 auto}
+#clues header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+#clues h2{font:400 clamp(32px,7vw,48px)/1.05 "Titan One",system-ui,sans-serif;margin:0}
+#clist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#clist button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:0;border-radius:22px;background:#fff;color:#3a1030;padding:14px 16px;font:700 17px/1.25 "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 0 #e0a800}
+#clist button:disabled{cursor:default;background:#fff3c2;box-shadow:none;color:#6b4a5c}
+#clist i{flex:none;width:52px;height:60px;border-radius:50% 50% 46% 46%;background:#ff2f86;color:#fff;display:grid;place-items:center;font:400 24px/1 "Titan One",system-ui,sans-serif;font-style:normal}
+#clist button:disabled i{background:#e9c75a}
+#clist span{flex:1;display:block}
+#clist strong{display:block;font:400 22px/1.1 "Titan One",system-ui,sans-serif}
+#clist small{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+#cx{width:44px;height:44px;border-radius:50%;border:0;background:#3a1030;color:#fff;font:700 22px/1 system-ui;cursor:pointer;flex:none}
+#song{position:fixed;inset:0;z-index:6;background:#ff2f86;color:#3a1030;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px 20px}
 #song[hidden]{display:none}
 #now{display:flex;align-items:center;gap:12px;max-width:760px;width:100%;margin:0 auto}
 #now>div:first-child{width:112px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#3a1030;flex:none}
@@ -43,6 +58,10 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
 #lyr li.past{color:#fff;opacity:.6}
 #go,#again{position:absolute;inset:0;margin:auto;width:min(300px,80%);height:96px;border-radius:48px;border:0;background:#ffce1f;color:#3a1030;font:400 28px/1 "Titan One",system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 0 #c79600}
 #go[hidden],#again[hidden]{display:none}
+#go:disabled{opacity:.7;cursor:wait}
+#fail{position:absolute;left:0;right:0;bottom:24px;text-align:center;color:#fff;font-size:18px}
+#fail a{color:#fff}
+#fail[hidden]{display:none}
 @media(max-height:480px){header p{margin-top:2px}h1{font-size:26px}}
 </style>
 </head>
@@ -50,11 +69,12 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
 <main>
   <header><h1 id="t">Algo se está inflando</h1><p id="s">Viernes 15 de enero a las 21:00</p></header>
   <div id="plain" role="timer">&nbsp;</div>
-  <div id="foot"><aside id="ev" hidden></aside><button id="lang" type="button" lang="en">EN</button></div>
+  <div id="foot"><aside id="ev" hidden></aside><button id="open" type="button" hidden></button><button id="lang" type="button" lang="en">EN</button></div>
 </main>
+<section id="clues" hidden aria-labelledby="ch"><div><header><h2 id="ch">Pistas</h2><button id="cx" type="button" aria-label="Cerrar">×</button></header><ol id="clist"></ol></div></section>
 <section id="song" hidden aria-label="Canción">
   <div id="now"><div><div id="yt"></div></div><p><span>Runaway</span>niko rain</p><button id="x" aria-label="Cerrar">×</button></div>
-  <div id="lyr"><ol id="ol"></ol><button id="go">Dale al play</button><button id="again" hidden>Otra vez</button></div>
+  <div id="lyr"><ol id="ol"></ol><button id="go">Dale al play</button><button id="again" hidden>Otra vez</button><p id="fail" hidden><a href="https://open.spotify.com/track/1fHtFLPPagF0sqb78uf1Dt" target="_blank" rel="noopener"></a></p></div>
 </section>
 <div id="labels" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -66,10 +86,10 @@ const TARGET = new Date(2027, 0, 15, 21, 0, 0).getTime();
 const STR = {
   es: { title: 'Algo se está inflando', sub: 'Viernes 15 de enero a las 21:00', end: '¡Feliz cumpleaños!', endSub: 'Ha llegado la hora de tu sorpresa',
         units: [['día', 'días'], ['hora', 'horas'], ['minuto', 'minutos'], ['segundo', 'segundos']], page: 'Cuenta atrás',
-        play: 'Dale al play', again: 'Otra vez', close: 'Cerrar', song: 'Canción', other: 'EN', otherName: 'English' },
+        play: 'Dale al play', loading: 'Cargando…', fail: 'Si no suena, ábrela en Spotify', again: 'Otra vez', close: 'Cerrar', song: 'Canción', clues: 'Pistas', clue: 'Pista', opensIn: 'Se abre en', tap: 'Toca para abrirla', other: 'EN', otherName: 'English' },
   en: { title: 'Something is inflating', sub: 'Friday, January 15 at 9 PM', end: 'Happy birthday!', endSub: 'It’s time for your surprise',
         units: [['day', 'days'], ['hour', 'hours'], ['minute', 'minutes'], ['second', 'seconds']], page: 'Countdown',
-        play: 'Press play', again: 'Play again', close: 'Close', song: 'Song', other: 'ES', otherName: 'Español' }
+        play: 'Press play', loading: 'Loading…', fail: 'If it won’t play, open it in Spotify', again: 'Play again', close: 'Close', song: 'Song', clues: 'Clues', clue: 'Clue', opensIn: 'Opens in', tap: 'Tap to open it', other: 'ES', otherName: 'Español' }
 };
 let lang = 'es';
 try { lang = localStorage.getItem('lang') || ''; } catch (e) {}
@@ -96,21 +116,42 @@ function tick() {
   const end = v.every(n => n === 0);
   if (end !== done) { done = end; texts(); if (end && api) api.party(); }
 }
+function goLabel() { const g = $('#go'); g.textContent = g.disabled ? L().loading : L().play; }
 function texts() {
   const t = L(); document.documentElement.lang = lang; document.title = t.page;
   $('#t').textContent = done ? t.end : t.title;
   $('#s').textContent = done ? t.endSub : t.sub;
-  $('#go').textContent = t.play; $('#again').textContent = t.again; $('#x').setAttribute('aria-label', t.close); $('#song').setAttribute('aria-label', t.song);
+  goLabel(); $('#fail a').textContent = t.fail; $('#again').textContent = t.again; $('#x').setAttribute('aria-label', t.close); $('#song').setAttribute('aria-label', t.song); $('#ch').textContent = t.clues; $('#cx').setAttribute('aria-label', t.close);
   const b = $('#lang'); b.textContent = t.other; b.lang = lang === 'es' ? 'en' : 'es'; b.setAttribute('aria-label', t.otherName);
   if (api && api.fit) api.fit();
 }
 /* ---------- Momentos programados ----------
    Cada momento tiene su propia cuenta atrás pequeña. Para añadir otro, copia uno y cambia la fecha. */
+/* PISTAS: cada una se desbloquea a su hora y queda guardada en el apartado «Pistas».
+   Para añadir otra, copia una línea, cambia id, fecha (mes 0 = enero, 11 = diciembre), textos y qué hace al abrirla.
+   - title: nombre que se ve cuando ya está abierta
+   - teaser: lo que pone la pastilla de abajo mientras se espera
+   Pasada la primera hora, la pista ya no se abre sola: queda en el botón «Pistas». */
+const REDIRECT = 60 * 60000;   // durante la primera hora tras abrirse, al entrar en la web va directa a la pista
 const EVENTS = [
-  { id: 'runaway', at: new Date(2026, 11, 17, 22, 20, 0).getTime(), text: { es: 'Algo pasa el jueves a las 22:20', en: 'Something happens Thursday at 10:20 PM' }, again: { es: 'Volver a escuchar la canción', en: 'Listen to the song again' }, run: () => song.open() }
+  { id: 'runaway', at: new Date(2026, 11, 17, 22, 20, 0).getTime(), icon: '♪',
+    title: { es: 'Runaway · niko rain', en: 'Runaway · niko rain' },
+    teaser: { es: 'Algo pasa el jueves a las 22:20', en: 'Something happens Thursday at 10:20 PM' },
+    run: () => song.open() }
 ];
 // Prueba local: http://localhost:8765/?prueba hace que el momento llegue en 5 segundos
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /prueba/.test(location.search)) EVENTS[0].at = Date.now() + 5000;
+// Pruebas solo en tu ordenador (no hacen nada en la web publicada):
+//   ?prueba   la pista 1 se abre en 5 segundos
+//   ?pasada   la pista 1 se abrió hace 2 horas (ya no redirige)
+//   ?reciente la pista 1 se abrió hace 10 minutos (redirige al entrar)
+//   &mas      añade una pista 2 de ejemplo, bloqueada
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  const q = location.search;
+  if (/prueba/.test(q)) EVENTS[0].at = Date.now() + 5000;
+  if (/pasada/.test(q)) EVENTS[0].at = Date.now() - 2 * 3600000;
+  if (/reciente/.test(q)) EVENTS[0].at = Date.now() - 10 * 60000;
+  if (/mas/.test(q)) EVENTS.push({ id: 'ejemplo', at: Date.now() + 26 * 3600000, title: { es: 'Ejemplo', en: 'Example' }, teaser: { es: 'Pista 2 de ejemplo', en: 'Sample clue 2' }, run: () => {} });
+}
 
 /* Letra: [segundo en que empieza la frase, 'texto']. Se rellena con la herramienta de sincronizar. */
 const LYRICS = [
@@ -166,23 +207,42 @@ let evDone = {};
 $('#lang').onclick = () => {
   lang = lang === 'es' ? 'en' : 'es';
   try { localStorage.setItem('lang', lang); } catch (e) {}
-  shown = ''; texts(); tick(); evTick();
+  shown = ''; texts(); tick(); evKey = ''; evTick(); drawClues(true);
 };
 const fmt = ms => { const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); return (d ? d + ' d ' : '') + p(Math.floor(s / 3600) % 24) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
 let evKey = '';
+const clues = $('#clues'), clist = $('#clist'), openBtn = $('#open');
+function cluesOpen() { clues.hidden = false; drawClues(true); if (api) api.pause(true); $('#cx').focus(); }
+function cluesClose() { clues.hidden = true; if (api) api.pause(false); openBtn.focus(); }
+openBtn.onclick = cluesOpen; $('#cx').onclick = cluesClose;
+let clKey = '';
+function drawClues(force) {
+  if (clues.hidden) return;
+  const now = Date.now(), t = L(), key = EVENTS.map(e => now >= e.at).join() + lang;
+  if (force || key !== clKey) {
+    clKey = key;
+    clist.innerHTML = EVENTS.map(() => '<li><button type="button"><i></i><span><strong></strong><small></small></span></button></li>').join('');
+    EVENTS.forEach((e, i) => {
+      const b = clist.children[i].firstChild, on = now >= e.at;
+      b.disabled = !on; b.querySelector('i').textContent = on ? (e.icon || i + 1) : '?';
+      b.querySelector('strong').textContent = t.clue + ' ' + (i + 1) + (on ? ' · ' + e.title[lang] : '');
+      if (on) { b.querySelector('small').textContent = t.tap; b.onclick = e.run; }
+    });
+  }
+  EVENTS.forEach((e, i) => { if (now < e.at) clist.children[i].querySelector('small').textContent = t.opensIn + ' ' + fmt(e.at - now); });
+}
 function evTick() {
-  const now = Date.now(), e = EVENTS.find(e => now < e.at) || EVENTS[EVENTS.length - 1];
-  for (const x of EVENTS) if (now >= x.at && !evDone[x.id]) { evDone[x.id] = true; if (now - x.at < 30 * 60000) x.run(); }
-  const key = (now < e.at ? 'w' : 'd') + e.id + lang;
+  const now = Date.now(), next = EVENTS.find(e => now < e.at), got = EVENTS.filter(e => now >= e.at).length;
+  for (const x of EVENTS) if (now >= x.at && !evDone[x.id]) { evDone[x.id] = true; if (now - x.at < REDIRECT) x.run(); }
+  const key = (next ? next.id : '-') + got + lang;
   if (key !== evKey) {
-    evKey = key; ev.hidden = false;
-    ev.innerHTML = now < e.at ? '' : '<button type="button"></button>';
-    if (now < e.at) { ev.append(e.text[lang] + ' · '); ev.append(document.createElement('b')); }
-    else { ev.firstChild.textContent = '♪ ' + e.again[lang]; ev.firstChild.onclick = e.run; }
+    evKey = key; ev.hidden = !next; ev.textContent = '';
+    if (next) { ev.append(next.teaser[lang] + ' · '); ev.append(document.createElement('b')); }
+    openBtn.hidden = !got; openBtn.textContent = L().clues + ' · ' + got;
     if (api && api.fit) api.fit();
   }
-  if (now < e.at) ev.querySelector('b').textContent = fmt(e.at - now);
-  if (now < e.at && e.at - now < 15 * 60000) song.prepare();
+  if (next) { ev.querySelector('b').textContent = fmt(next.at - now); if (next.at - now < 15 * 60000 && next.id === 'runaway') song.prepare(); }
+  drawClues();
 }
 
 /* ---------- Canción con letra sincronizada ---------- */
@@ -195,14 +255,15 @@ const song = (() => {
     if (yt) return; yt = true;
     window.onYouTubeIframeAPIReady = () => {
       yt = new YT.Player('yt', { videoId: VIDEO, playerVars: { playsinline: 1, controls: 0, rel: 0, disablekb: 1, iv_load_policy: 3 },
-        events: { onReady: () => { ready = true; if (want) start(); }, onStateChange: e => {
+        events: { onReady: () => { ready = true; go.disabled = false; goLabel(); }, onError: () => { $('#fail').hidden = false; }, onStateChange: e => {
           playing = e.data === 1; if (playing) { go.hidden = true; again.hidden = true; box.classList.remove('wait'); }
           if (e.data === 0) { again.hidden = false; show(LYRICS.length); }
         } } });
     };
-    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { $('#fail').hidden = false; }; document.head.append(s);
+    setTimeout(() => { if (!ready) $('#fail').hidden = false; }, 12000);
   }
-  function start() { want = true; if (ready) { yt.seekTo(0, true); yt.playVideo(); go.hidden = true; again.hidden = true; } }
+  function start() { if (ready) { yt.seekTo(0, true); yt.playVideo(); go.hidden = true; again.hidden = true; } }
   function show(i) {
     if (i === cur) return; cur = i;
     [...ol.children].forEach((li, k) => { li.className = k === i + 1 ? 'on' : k < i + 1 ? 'past' : ''; });
@@ -219,12 +280,12 @@ const song = (() => {
     show(i);
   }
   go.onclick = start; again.onclick = start;
-  $('#x').onclick = () => { box.hidden = true; if (ready) yt.pauseVideo(); if (api) api.pause(false); };
+  $('#x').onclick = () => { box.hidden = true; if (ready) yt.pauseVideo(); if (api && clues.hidden) api.pause(false); };
   addEventListener('resize', () => { const c = cur; cur = -9; show(c); });
   return {
     prepare,
     open() {
-      prepare(); box.hidden = false; box.classList.add('wait'); go.hidden = false; again.hidden = true; cur = -9; show(-1);
+      go.disabled = !ready; goLabel(); prepare(); box.hidden = false; box.classList.add('wait'); go.hidden = false; again.hidden = true; cur = -9; show(-1);
       if (api) api.pause(true); cancelAnimationFrame(loop); loop = requestAnimationFrame(frame); go.focus();
     }
   };
