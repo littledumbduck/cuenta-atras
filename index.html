@@ -20,6 +20,29 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
 #plain{font:400 clamp(34px,9vw,96px)/1 var(--f),system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:auto}
 .on3d #plain{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #labels b{position:fixed;left:0;top:0;font:400 clamp(16px,2vw,25px)/1 var(--f),system-ui,sans-serif;color:var(--lab);pointer-events:none;white-space:nowrap;will-change:transform}
+#foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;pointer-events:auto}
+#lang{min-height:44px;min-width:52px;border:0;border-radius:22px;background:#3a1030;color:#fff;font:700 16px/1 "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 0 #e0a800}
+#lang:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+#ev{background:#fff;color:#2b1526;border-radius:26px;padding:10px 20px;font-size:17px;line-height:1.25;box-shadow:0 6px 0 #e0a800}
+#ev b{font-variant-numeric:tabular-nums;color:#c2185b}
+#ev button{all:unset;cursor:pointer;color:#c2185b;min-height:28px}
+#ev button:focus-visible,#song button:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+#song{position:fixed;inset:0;z-index:5;background:#ff2f86;color:#3a1030;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px 20px}
+#song[hidden]{display:none}
+#now{display:flex;align-items:center;gap:12px;max-width:760px;width:100%;margin:0 auto}
+#now>div:first-child{width:112px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#3a1030;flex:none}
+#now iframe{width:100%;height:100%;display:block}
+#now p{margin:0;flex:1;font-size:15px;color:#fff}
+#now p span{display:block;font:400 22px/1.1 "Titan One",system-ui,sans-serif}
+#x{width:44px;height:44px;border-radius:50%;border:0;background:#3a1030;color:#fff;font:700 22px/1 system-ui;cursor:pointer;flex:none}
+#lyr{flex:1;overflow:hidden;position:relative;max-width:760px;width:100%;margin:12px auto 0;-webkit-mask:linear-gradient(transparent,#000 12%,#000 80%,transparent)}
+#lyr ol{list-style:none;margin:0;padding:0;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .5s}
+#song.wait ol{opacity:0}
+#lyr li{font:400 clamp(26px,5.4vw,46px)/1.15 "Titan One",system-ui,sans-serif;padding:.28em 0;color:#3a1030;opacity:.55;transition:color .3s,opacity .3s}
+#lyr li.on{color:#fff;opacity:1}
+#lyr li.past{color:#fff;opacity:.6}
+#go,#again{position:absolute;inset:0;margin:auto;width:min(300px,80%);height:96px;border-radius:48px;border:0;background:#ffce1f;color:#3a1030;font:400 28px/1 "Titan One",system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 0 #c79600}
+#go[hidden],#again[hidden]{display:none}
 @media(max-height:480px){header p{margin-top:2px}h1{font-size:26px}}
 </style>
 </head>
@@ -27,15 +50,31 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
 <main>
   <header><h1 id="t">Algo se está inflando</h1><p id="s">Viernes 15 de enero a las 21:00</p></header>
   <div id="plain" role="timer">&nbsp;</div>
+  <div id="foot"><aside id="ev" hidden></aside><button id="lang" type="button" lang="en">EN</button></div>
 </main>
+<section id="song" hidden aria-label="Canción">
+  <div id="now"><div><div id="yt"></div></div><p><span>Runaway</span>niko rain</p><button id="x" aria-label="Cerrar">×</button></div>
+  <div id="lyr"><ol id="ol"></ol><button id="go">Dale al play</button><button id="again" hidden>Otra vez</button></div>
+</section>
 <div id="labels" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 {
 /* ---------- Fecha: viernes 15 de enero de 2027, 21:00 (hora del dispositivo) ---------- */
 const TARGET = new Date(2027, 0, 15, 21, 0, 0).getTime();
-const TITLE = 'Algo se está inflando';
-const SUB = 'Viernes 15 de enero a las 21:00';
+/* ---------- Textos en español e inglés ---------- */
+const STR = {
+  es: { title: 'Algo se está inflando', sub: 'Viernes 15 de enero a las 21:00', end: '¡Feliz cumpleaños!', endSub: 'Ha llegado la hora de tu sorpresa',
+        units: [['día', 'días'], ['hora', 'horas'], ['minuto', 'minutos'], ['segundo', 'segundos']], page: 'Cuenta atrás',
+        play: 'Dale al play', again: 'Otra vez', close: 'Cerrar', song: 'Canción', other: 'EN', otherName: 'English' },
+  en: { title: 'Something is inflating', sub: 'Friday, January 15 at 9 PM', end: 'Happy birthday!', endSub: 'It’s time for your surprise',
+        units: [['day', 'days'], ['hour', 'hours'], ['minute', 'minutes'], ['second', 'seconds']], page: 'Countdown',
+        play: 'Press play', again: 'Play again', close: 'Close', song: 'Song', other: 'ES', otherName: 'Español' }
+};
+let lang = 'es';
+try { lang = localStorage.getItem('lang') || ''; } catch (e) {}
+if (!STR[lang]) lang = /^es\b/i.test(navigator.language || '') ? 'es' : 'en';
+const L = () => STR[lang];
 const root = document.documentElement, $ = s => document.querySelector(s);
 const labels = [...document.querySelectorAll('#labels b')];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,16 +91,145 @@ function tick() {
   shown = key;
   const p = v.map(n => String(Math.min(n, 99)).padStart(2, '0'));
   $('#plain').textContent = p.join(' : ');
-  ['día', 'hora', 'minuto', 'segundo'].forEach((w, i) => labels[i].textContent = w + (v[i] === 1 ? '' : 's'));
+  L().units.forEach((w, i) => labels[i].textContent = w[v[i] === 1 ? 0 : 1]);
   if (api) api.digits(p.join(''));
   const end = v.every(n => n === 0);
   if (end !== done) { done = end; texts(); if (end && api) api.party(); }
 }
 function texts() {
-  $('#t').textContent = done ? '¡Feliz cumpleaños!' : TITLE;
-  $('#s').textContent = done ? 'Ha llegado la hora de tu sorpresa' : SUB;
+  const t = L(); document.documentElement.lang = lang; document.title = t.page;
+  $('#t').textContent = done ? t.end : t.title;
+  $('#s').textContent = done ? t.endSub : t.sub;
+  $('#go').textContent = t.play; $('#again').textContent = t.again; $('#x').setAttribute('aria-label', t.close); $('#song').setAttribute('aria-label', t.song);
+  const b = $('#lang'); b.textContent = t.other; b.lang = lang === 'es' ? 'en' : 'es'; b.setAttribute('aria-label', t.otherName);
   if (api && api.fit) api.fit();
 }
+/* ---------- Momentos programados ----------
+   Cada momento tiene su propia cuenta atrás pequeña. Para añadir otro, copia uno y cambia la fecha. */
+const EVENTS = [
+  { id: 'runaway', at: new Date(2026, 11, 17, 22, 20, 0).getTime(), text: { es: 'Algo pasa el jueves a las 22:20', en: 'Something happens Thursday at 10:20 PM' }, again: { es: 'Volver a escuchar la canción', en: 'Listen to the song again' }, run: () => song.open() }
+];
+// Prueba local: http://localhost:8765/?prueba hace que el momento llegue en 5 segundos
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /prueba/.test(location.search)) EVENTS[0].at = Date.now() + 5000;
+
+/* Letra: [segundo en que empieza la frase, 'texto']. Se rellena con la herramienta de sincronizar. */
+const LYRICS = [
+  [0.58, "Took the last train heading out of town"],
+  [4.03, "Packed our bags, babe, it's just us now"],
+  [7.33, "See it one more time"],
+  [10.38, "What we'll leave behind"],
+  [14.14, "It's tipycal, now you say that backing out"],
+  [17.48, "I took your hand in mine"],
+  [19.08, "Said, \"Don't you worry now\""],
+  [20.4, "If you can't decide"],
+  [23.11, "Look at me, and we'll be fine"],
+  [27.21, "I know you hesitate"],
+  [29.04, "Know you're fighting yourself"],
+  [30.34, "Saying this is the same dream you told me about"],
+  [33.53, "It's you and me together, we can figure it our"],
+  [37.84, "(One, two, three!)"],
+  [39.22, "Well, you said before, you've had enought"],
+  [42.34, "There must be something more"],
+  [44.03, "Something better for us"],
+  [45.41, "Wherever you go I'll stay"],
+  [48.77, "Tell me you feel the same"],
+  [51.96, "Can we get gone? 'Cause I just wanna run"],
+  [53.85, "There must be something more"],
+  [56.85, "Something better for use"],
+  [58.49, "You and I leave this place"],
+  [61.77, "I said \"Run away with me\""],
+  [65.59, ":)"],
+  [78.21, "I watched the sun set in your eyes"],
+  [81.71, "'Til the tide came in, and I made a promise"],
+  [86.7, "That we'd make it out alive"],
+  [90.64, "It's me and you"],
+  [92.4, "We're meant for this"],
+  [93.64, "It's true, I'm sure"],
+  [96.66, "Nothingh to lose"],
+  [98.81, "I promise you, I promise"],
+  [101.75, "I'll never leave you"],
+  [103.17, "Well, you said before, you've had enought"],
+  [106.46, "There must be something more"],
+  [107.95, "Something better for us"],
+  [109.45, "Wherever you go I'll stay"],
+  [112.62, "Tell me you feel the same"],
+  [116.03, "Can we get gone? 'Cause I just wanna run"],
+  [118.95, "There must be something more"],
+  [120.77, "Something better for use"],
+  [122.34, "You and I leave this place"],
+  [125.9, "I said \"Run away with me\""]
+];
+const VIDEO = 'uabckpuh9EM';   // «Runaway» de niko rain, subida oficial en YouTube (niko rain - Topic)
+
+const ev = $('#ev');
+let evDone = {};
+$('#lang').onclick = () => {
+  lang = lang === 'es' ? 'en' : 'es';
+  try { localStorage.setItem('lang', lang); } catch (e) {}
+  shown = ''; texts(); tick(); evTick();
+};
+const fmt = ms => { const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); return (d ? d + ' d ' : '') + p(Math.floor(s / 3600) % 24) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
+let evKey = '';
+function evTick() {
+  const now = Date.now(), e = EVENTS.find(e => now < e.at) || EVENTS[EVENTS.length - 1];
+  for (const x of EVENTS) if (now >= x.at && !evDone[x.id]) { evDone[x.id] = true; if (now - x.at < 30 * 60000) x.run(); }
+  const key = (now < e.at ? 'w' : 'd') + e.id + lang;
+  if (key !== evKey) {
+    evKey = key; ev.hidden = false;
+    ev.innerHTML = now < e.at ? '' : '<button type="button"></button>';
+    if (now < e.at) { ev.append(e.text[lang] + ' · '); ev.append(document.createElement('b')); }
+    else { ev.firstChild.textContent = '♪ ' + e.again[lang]; ev.firstChild.onclick = e.run; }
+    if (api && api.fit) api.fit();
+  }
+  if (now < e.at) ev.querySelector('b').textContent = fmt(e.at - now);
+  if (now < e.at && e.at - now < 15 * 60000) song.prepare();
+}
+
+/* ---------- Canción con letra sincronizada ---------- */
+const song = (() => {
+  const box = $('#song'), ol = $('#ol'), go = $('#go'), again = $('#again');
+  let yt = null, ready = false, want = false, raw = -1, base = 0, stamp = 0, playing = false, cur = -2, loop = 0;
+  ol.innerHTML = '<li>• • •</li>' + LYRICS.map(() => '<li></li>').join('');
+  LYRICS.forEach(([, t], i) => ol.children[i + 1].textContent = t);
+  function prepare() {
+    if (yt) return; yt = true;
+    window.onYouTubeIframeAPIReady = () => {
+      yt = new YT.Player('yt', { videoId: VIDEO, playerVars: { playsinline: 1, controls: 0, rel: 0, disablekb: 1, iv_load_policy: 3 },
+        events: { onReady: () => { ready = true; if (want) start(); }, onStateChange: e => {
+          playing = e.data === 1; if (playing) { go.hidden = true; again.hidden = true; box.classList.remove('wait'); }
+          if (e.data === 0) { again.hidden = false; show(LYRICS.length); }
+        } } });
+    };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+  }
+  function start() { want = true; if (ready) { yt.seekTo(0, true); yt.playVideo(); go.hidden = true; again.hidden = true; } }
+  function show(i) {
+    if (i === cur) return; cur = i;
+    [...ol.children].forEach((li, k) => { li.className = k === i + 1 ? 'on' : k < i + 1 ? 'past' : ''; });
+    const li = ol.children[Math.max(0, i + 1)], h = $('#lyr').clientHeight;
+    ol.style.transform = `translateY(${(h * .38 - li.offsetTop - li.offsetHeight / 2).toFixed(0)}px)`;
+  }
+  function frame(now) {
+    if (box.hidden) return; loop = requestAnimationFrame(frame);
+    if (!ready || !playing) return;
+    const t = yt.getCurrentTime();
+    if (t !== raw) { raw = t; base = t; stamp = now; }
+    const est = base + (now - stamp) / 1000 + .1;
+    let i = -1; while (i + 1 < LYRICS.length && LYRICS[i + 1][0] <= est) i++;
+    show(i);
+  }
+  go.onclick = start; again.onclick = start;
+  $('#x').onclick = () => { box.hidden = true; if (ready) yt.pauseVideo(); if (api) api.pause(false); };
+  addEventListener('resize', () => { const c = cur; cur = -9; show(c); });
+  return {
+    prepare,
+    open() {
+      prepare(); box.hidden = false; box.classList.add('wait'); go.hidden = false; again.hidden = true; cur = -9; show(-1);
+      if (api) api.pause(true); cancelAnimationFrame(loop); loop = requestAnimationFrame(frame); go.focus();
+    }
+  };
+})();
+
 /* ---------- 3D ---------- */
 function start3d() {
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -201,7 +369,7 @@ function start3d() {
     const w = innerWidth, h = innerHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h;
     const po = cam.aspect < 1.05; cfg = act.place(po);
     const k = 2 * Math.tan(cam.fov * Math.PI / 360); 
-    const hd = $('header').getBoundingClientRect(), nv = $('nav')?.getBoundingClientRect(), low = hd.top > h / 2;
+    const hd = $('header').getBoundingClientRect(), nv = $('#foot').getBoundingClientRect(), low = hd.top > h / 2;
     const y0 = low ? 4 : hd.bottom + 10, y1 = low ? hd.top - 8 : nv ? nv.top - 8 : h - 16, free = Math.max(80, y1 - y0);
     cfg.d = Math.max(cfg.w / cam.aspect, cfg.h, (cfg.b[1] - cfg.b[0]) * h / free) / k;
     const px = h / (cfg.d * k), mid = (cfg.b[0] + cfg.b[1]) / 2 * px, top = low ? y0 + cfg.b[1] * px - h / 2 : (y0 + y1) / 2 + mid - h / 2;
@@ -209,6 +377,7 @@ function start3d() {
   }
   function frame(now) {
     requestAnimationFrame(frame);
+    if (paused) return;
     const dt = Math.min(.05, (now - clock) / 1000); clock = now; if (!act || !cfg) return; const mv = still ? 0 : dt; t += mv; tick();
     act.update(t, mv);
     act.units.forEach((u, i) => u.ds.forEach((d, k) => {
@@ -237,7 +406,9 @@ function start3d() {
   };
   renderer.domElement.addEventListener('pointerdown', e => { const r = find(e); if (!r) return burst(ray.ray.at(cfg.d, V(0, 0, 0)), 18, 4); if (r.hit) r.hit(); if (r.d) { r.d.spin = 1; if (!r.hit) burst(r.p, 18, 4); } });
   addEventListener('resize', layout);
+  let paused = false;
   api = {
+    pause(v) { paused = v; clock = performance.now(); },
     fit() { if (act) layout(); },
     digits(s) { str = s; if (act) act.units.forEach((u, i) => u.ds.forEach((d, k) => d.set(+s[i * 2 + k]))); },
     party() { partyUntil = performance.now() + 60000; if (act) act.units.forEach(u => { burst(u.g.position, 60, 8); u.ds.forEach(d => d.spin = 1.4); }); },
@@ -250,10 +421,11 @@ function start3d() {
   root.classList.add('on3d'); shown = ''; requestAnimationFrame(frame);
 }
 
-tick();
+texts(); tick();
 try { start3d(); tick(); api.show('globos'); if (done) api.party(); } catch (e) { console.error(e); root.classList.remove('on3d'); api = null; }
 if (!api) labels.forEach(l => l.hidden = true);
-setInterval(tick, 250);
+evTick(); if (api) api.fit();
+setInterval(() => { tick(); evTick(); }, 250);
 }
 </script>
 </body>
