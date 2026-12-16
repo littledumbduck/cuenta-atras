@@ -24,6 +24,12 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
 #lang{min-height:44px;min-width:52px;border:0;border-radius:22px;background:#3a1030;color:#fff;font:700 16px/1 "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 0 #e0a800}
 #lang:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
 #ev{background:#fff;color:#2b1526;border-radius:26px;padding:10px 20px;font-size:17px;line-height:1.25;box-shadow:0 6px 0 #e0a800}
+
+#clab>*{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;color:#3a1030}
+#clab i{font:700 clamp(13px,1.5vw,17px)/1 "Baloo 2",system-ui,sans-serif;font-style:normal;background:#fff;border-radius:10px;padding:3px 8px}
+#clab strong{font:400 clamp(18px,2.2vw,26px)/1.1 "Titan One",system-ui,sans-serif;text-align:center}
+#clab[hidden]{display:none}
+.on3d #ev{display:none}
 #ev b{font-variant-numeric:tabular-nums;color:#c2185b}
 #foot button:focus-visible,#song button:focus-visible,#clues button:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
 #open{min-height:44px;border:0;border-radius:22px;background:#ff2f86;color:#fff;font:400 18px/1 "Titan One",system-ui,sans-serif;padding:0 20px;cursor:pointer;box-shadow:0 6px 0 #c2185b}
@@ -77,6 +83,7 @@ header p{margin:8px 0 0;font-size:clamp(17px,2.1vw,22px)}
   <div id="lyr"><ol id="ol"></ol><button id="go">Dale al play</button><button id="again" hidden>Otra vez</button><p id="fail" hidden><a href="https://open.spotify.com/track/1fHtFLPPagF0sqb78uf1Dt" target="_blank" rel="noopener"></a></p></div>
 </section>
 <div id="labels" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+<div id="clab" hidden><i></i><i></i><i></i><strong></strong></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 {
@@ -86,10 +93,10 @@ const TARGET = new Date(2027, 0, 15, 21, 0, 0).getTime();
 const STR = {
   es: { title: 'Algo se está inflando', sub: 'Viernes 15 de enero a las 21:00', end: '¡Feliz cumpleaños!', endSub: 'Ha llegado la hora de tu sorpresa',
         units: [['día', 'días'], ['hora', 'horas'], ['minuto', 'minutos'], ['segundo', 'segundos']], page: 'Cuenta atrás',
-        play: 'Dale al play', loading: 'Cargando…', fail: 'Si no suena, ábrela en Spotify', again: 'Otra vez', close: 'Cerrar', song: 'Canción', clues: 'Pistas', clue: 'Pista', opensIn: 'Se abre en', tap: 'Toca para abrirla', other: 'EN', otherName: 'English' },
+        play: 'Dale al play', loading: 'Cargando…', fail: 'Si no suena, ábrela en Spotify', again: 'Otra vez', close: 'Cerrar', song: 'Canción', clues: 'Pistas', clue: 'Pista', opensIn: 'Se abre en', tap: 'Toca para abrirla', hms: ['horas', 'min', 'seg'], other: 'EN', otherName: 'English' },
   en: { title: 'Something is inflating', sub: 'Friday, January 15 at 9 PM', end: 'Happy birthday!', endSub: 'It’s time for your surprise',
         units: [['day', 'days'], ['hour', 'hours'], ['minute', 'minutes'], ['second', 'seconds']], page: 'Countdown',
-        play: 'Press play', loading: 'Loading…', fail: 'If it won’t play, open it in Spotify', again: 'Play again', close: 'Close', song: 'Song', clues: 'Clues', clue: 'Clue', opensIn: 'Opens in', tap: 'Tap to open it', other: 'ES', otherName: 'Español' }
+        play: 'Press play', loading: 'Loading…', fail: 'If it won’t play, open it in Spotify', again: 'Play again', close: 'Close', song: 'Song', clues: 'Clues', clue: 'Clue', opensIn: 'Opens in', tap: 'Tap to open it', hms: ['hours', 'min', 'sec'], other: 'ES', otherName: 'Español' }
 };
 let lang = 'es';
 try { lang = localStorage.getItem('lang') || ''; } catch (e) {}
@@ -140,6 +147,9 @@ const EVENTS = [
     run: () => song.open() }
 ];
 // Prueba local: http://localhost:8765/?prueba hace que el momento llegue en 5 segundos
+// Ensayo secreto (también en la web publicada): ?ensayo=globo-amarillo-27 hace que la pista 1 llegue en 10 segundos.
+// No guarda nada: al quitar el ?ensayo todo vuelve a la fecha real.
+if (/[?&]ensayo=globo-amarillo-27\b/.test(location.search)) EVENTS[0].at = Date.now() + 10000;
 // Pruebas solo en tu ordenador (no hacen nada en la web publicada):
 //   ?prueba   la pista 1 se abre en 5 segundos
 //   ?pasada   la pista 1 se abrió hace 2 horas (ya no redirige)
@@ -237,10 +247,12 @@ function evTick() {
   const key = (next ? next.id : '-') + got + lang;
   if (key !== evKey) {
     evKey = key; ev.hidden = !next; ev.textContent = '';
-    if (next) { ev.append(next.teaser[lang] + ' · '); ev.append(document.createElement('b')); }
+    if (next) { ev.append(next.teaser[lang]); const d = document.createElement('span'); d.textContent = ' · '; ev.append(d, document.createElement('b')); }
+    const cb = $('#clab'); L().hms.forEach((w, i) => cb.children[i].textContent = w); cb.children[3].textContent = next ? next.teaser[lang] : '';
     openBtn.hidden = !got; openBtn.textContent = L().clues + ' · ' + got;
     if (api && api.fit) api.fit();
   }
+  if (api) api.cake(next ? (p => p(Math.min(99, Math.floor((next.at - now + 999) / 3600000))) + p(Math.floor((next.at - now + 999) / 60000) % 60) + p(Math.floor((next.at - now + 999) / 1000) % 60))(n => String(n).padStart(2, '0')) : null);
   if (next) { ev.querySelector('b').textContent = fmt(next.at - now); if (next.at - now < 15 * 60000 && next.id === 'runaway') song.prepare(); }
   drawClues();
 }
@@ -358,6 +370,12 @@ function start3d() {
       return out;
     })));
   }
+  function striped(a, b, o) {
+    const m = new T.MeshPhysicalMaterial({ vertexColors: true, envMap: env, ...o });
+    m.onBeforeCompile = s => { s.uniforms.sa = { value: new T.Color(a) }; s.uniforms.sb = { value: new T.Color(b) };
+      s.fragmentShader = 'uniform vec3 sa,sb;\n' + s.fragmentShader.replace('#include <color_fragment>', 'float q=abs(fract(vColor.r*.5)-.5)*2.,w=fwidth(vColor.r);diffuseColor.rgb*=mix(sb,sa,smoothstep(.5-w,.5+w,q));'); };
+    return m;
+  }
   const phys = (c, o) => new T.MeshPhysicalMaterial({ color: c, roughness: .35, envMap: env, ...o });
   const mesh = (g, m, x = 0, y = 0, z = 0, par) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; if (par) par.add(o); return o; };
   function lights(s, size = 12) {
@@ -413,10 +431,55 @@ function start3d() {
         const b = { o, v: R(.5, 1.1), ph: R(0, 6) }; o.scale.setScalar(R(.5, .95)); o.position.set(R(-1, 1), R(-1, 1), R(-14, -5)); scene.add(o); b.fx = ((i * .618) % 1) * 2 - 1; b.y = -9 + i * 1.2; b.o2 = i;
         o.userData.hit = () => { burst(o.position, 45, 6); b.y = -12; b.fx = R(-1, 1); }; return b;
       });
+      // ---- tarta con velas-número: cuenta atrás de la siguiente pista ----
+      const cake = new T.Group(); cake.visible = false; scene.add(cake);
+      const RX = 5, RZ = 1.6, TH = 1.25, cyl = new T.CylinderGeometry(1, 1, 1, 96);
+      const pink = phys('#ff86b3', { roughness: .3, clearcoat: .6 }), sponge = phys('#ffd84d', { roughness: .85 }), cream = phys('#fffaf0', { roughness: .5 }), mint = phys('#8fe0cf', { roughness: .2, clearcoat: 1 });
+      mesh(cyl, sponge, 0, -TH / 2, 0, cake).scale.set(RX, TH, RZ);
+      mesh(cyl, pink, 0, -.24, 0, cake).scale.set(RX + .08, .5, RZ + .08);
+      mesh(cyl, mint, 0, -TH - .08, 0, cake).scale.set(RX + .7, .16, RZ + .55);
+      const around = (rx, rz, step) => { const o = []; let last = null; for (let a = 0; a < 6.283; a += .004) { const q = [Math.cos(a) * rx, Math.sin(a) * rz]; if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) >= step) { o.push(q); last = q; } } return o; };
+      const inst = (geo, m, pts, f) => { const o = new T.InstancedMesh(geo, m, pts.length); pts.forEach((q, i) => { D.position.set(0, 0, 0); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1); f(q, i, o); D.updateMatrix(); o.setMatrixAt(i, D.matrix); }); o.castShadow = o.receiveShadow = true; cake.add(o); };
+      inst(new T.CapsuleGeometry(.18, .5, 5, 14), pink, around(RX - .06, RZ - .06, .38), (q, i) => D.position.set(q[0], -.55 - (Math.sin(i * 2.4) * .5 + .5) * .3, q[1]));
+      inst(new T.SphereGeometry(.15, 16, 12), cream, around(RX - .05, RZ - .05, .3), q => D.position.set(q[0], .02, q[1]));
+      inst(new T.SphereGeometry(.2, 16, 12), cream, around(RX + .1, RZ + .1, .36), q => D.position.set(q[0], -TH + .1, q[1]));
+      const SC = ['#1f9bff', '#ffffff', '#ff7a1f', '#8fe0cf', '#ff2f86'].map(c => new T.Color(c));
+      inst(new T.CapsuleGeometry(.03, .12, 3, 8), new T.MeshStandardMaterial({ roughness: .4 }), [...Array(120)].map(() => { const a = R(0, 6.28), k = Math.sqrt(R(0, .8)); return [Math.cos(a) * (RX - .3) * k, Math.sin(a) * (RZ - .2) * k]; }), (q, i, o) => { D.position.set(q[0], .03, q[1]); D.rotation.set(Math.PI / 2, 0, R(0, 6)); o.setColorAt(i, pick(SC)); });
+      const wax = striped('#1f6bff', '#ffffff', { roughness: .4, clearcoat: .4 }), cset = glyphSet(.2, { w: .34, twist: 2 });
+      const fg = new T.SphereGeometry(1, 20, 24), fp = fg.attributes.position;
+      for (let i = 0; i < fp.count; i++) { const y = fp.getY(i); if (y > 0) { const q = Math.sqrt(1 - y * y) || 1, k = Math.pow(1 - y, .75) * (1 + .6 * y); fp.setX(i, fp.getX(i) / q * k); fp.setZ(i, fp.getZ(i) / q * k); } fp.setY(i, y > 0 ? y * 2.1 : y * .9); }
+      const F1 = new T.MeshBasicMaterial({ color: '#ff6a00' }), F2 = new T.MeshBasicMaterial({ color: '#fff2a0' }), stick = phys('#ffffff'), wick = new T.MeshBasicMaterial({ color: '#3a1030' });
+      const CX = [-4.05, -2.7, -.68, .68, 2.7, 4.05], candles = CX.map((x, i) => {
+        const h = new T.Group(); h.position.set(x, 1.02, .15); cake.add(h);
+        const d = digit(h, cset, [[wax]]); d.body.scale.setScalar(.78);
+        mesh(new T.CylinderGeometry(.05, .05, .5, 10), stick, 0, -.8, 0, h); mesh(new T.CylinderGeometry(.02, .02, .18, 8), wick, 0, .72, 0, h);
+        const f = new T.Group(); f.position.set(0, .88, 0); h.add(f); [[F1, .15, 0], [F2, .08, .08]].forEach(([m, k, z]) => { const o = mesh(fg, m, 0, -.02, z, f); o.scale.setScalar(k); o.castShadow = o.receiveShadow = false; });
+        const c = { h, d, f, off: 9, ph: R(0, 9) }; h.userData.hit = () => { c.off = 0; burst(h.getWorldPosition(V(0, 0, 0)).add(V(0, .9, 0)), 14, 3); }; return c;
+      });
+      [-1.7, 1.7].forEach(x => [.75, 1.3].forEach(y => mesh(new T.SphereGeometry(.12, 16, 12), pink, x, y, .15, cake)));
+      const clab = [[-3.38, -.24, RZ + .12], [0, -.24, RZ + .12], [3.38, -.24, RZ + .12], [0, -TH - .75, RZ + .6]].map(a => V(...a));
+      let cakeOn = false, po0 = false;
       return {
-        scene, units, hits: bs.map(b => b.o),
-        place(po) { units.forEach((u, i) => { const [x, y] = po ? grid(i, 1.72, 2, -1.75) : [LX[i], 0]; u.g.position.set(x, y, 0); u.label.set(0, -1.5, 0); }); return po ? { w: 7.2, h: 13, y: 0, e: 0, b: [-3.5, 3.2] } : { w: 16, h: 9.4, y: 0, e: 0, b: [-1.9, 1.5] }; },
+        scene, units, hits: [...bs.map(b => b.o), ...candles.map(c => c.h)], cakeLabels: () => cakeOn ? clab.map(v => cake.localToWorld(v.clone())) : null,
+        cake(s) {
+          const on = !!s; if (s) candles.forEach((c, i) => { const n = +s[i]; if (c.d.n !== n) { c.d.set(n); c.pop = 0; } });
+          if (on === cakeOn) return false; cakeOn = cake.visible = on; return true;
+        },
+        place(po) {
+          po0 = po;
+          units.forEach((u, i) => { const [x, y] = po ? grid(i, 1.72, 2, -1.75) : [LX[i], 0]; u.g.position.set(x, y, 0); u.label.set(0, -1.5, 0); });
+          if (!cakeOn) return po ? { w: 7.2, h: 13, y: 0, e: 0, b: [-3.5, 3.2] } : { w: 16, h: 9.4, y: 0, e: 0, b: [-1.9, 1.5] };
+          const k = po ? .64 : .72; cake.scale.setScalar(k); cake.rotation.x = .12;
+          cake.position.set(0, po ? -3.75 - 2.15 * k : -2.05 - 2.15 * k, .4);
+          return po ? { w: 7.4, h: 13, y: 0, e: 0, b: [-4.05 - 5.1 * k, 3.2] } : { w: 16, h: 9.4, y: 0, e: 0, b: [-2.3 - 5.3 * k, 1.5] };
+        },
         update(t, dt) {
+          if (cakeOn) candles.forEach(c => {
+            c.off += dt; const k = c.off < 1.6 ? .001 : Math.min(1, (c.off - 1.6) * 4), w = Math.sin(t * 11 + c.ph) * .08 + Math.sin(t * 17 + c.ph * 2) * .05;
+            c.f.scale.set(k * (1 - w * .5), k * (1 + w), k); c.f.rotation.z = Math.sin(t * 5 + c.ph) * .1;
+            c.pop = (c.pop ?? 9) + dt; const s = still ? 1 : 1 - .35 * Math.exp(-7 * c.pop) * Math.cos(15 * c.pop); c.d.body.scale.setScalar(.78 * s);
+            c.h.rotation.y = Math.sin(t * .9 + c.ph) * .12;
+          });
           units.forEach((u, i) => u.ds.forEach((d, k) => { const a = t * 1.1 + i * 1.3 + k * .8; d.h.position.y = Math.sin(a) * .13; d.h.rotation.set(Math.sin(a * .7) * .08, Math.sin(a * .8) * .28, Math.sin(a * .6) * .07); }));
           bs.forEach(b => { b.o.visible = !view.portrait || b.o2 % 2 === 0; b.y += b.v * dt; if (b.y > 12) { b.y = -12; b.fx = R(-1, 1); } b.o.position.set(b.fx * view.w * .72 + Math.sin(t * .6 + b.ph) * .4, b.y, b.o.position.z); b.o.rotation.z = Math.sin(t * .8 + b.ph) * .12; });
         }
@@ -455,6 +518,8 @@ function start3d() {
       else { D.position.set(0, -999, 0); D.scale.setScalar(0); } D.updateMatrix(); conf.setMatrixAt(i, D.matrix);
     }); conf.visible = live; conf.instanceMatrix.needsUpdate = true;
     const v = V(0, 0, 0); act.units.forEach((u, i) => { v.copy(u.label).add(u.g.position).project(cam); labels[i].style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; });
+    const cl = act.cakeLabels && act.cakeLabels(), cbox = document.getElementById('clab'); cbox.hidden = !cl;
+    if (cl) cl.forEach((w, i) => { w.project(cam); cbox.children[i].style.transform = `translate(${((w.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - w.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; });
     renderer.render(act.scene, cam);
   }
   const ray = new T.Raycaster(), m2 = new T.Vector2();
@@ -471,6 +536,7 @@ function start3d() {
   api = {
     pause(v) { paused = v; clock = performance.now(); },
     fit() { if (act) layout(); },
+    cake(s) { if (act && act.cake && act.cake(s)) layout(); },
     digits(s) { str = s; if (act) act.units.forEach((u, i) => u.ds.forEach((d, k) => d.set(+s[i * 2 + k]))); },
     party() { partyUntil = performance.now() + 60000; if (act) act.units.forEach(u => { burst(u.g.position, 60, 8); u.ds.forEach(d => d.spin = 1.4); }); },
     show(n) {
