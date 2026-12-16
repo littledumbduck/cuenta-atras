@@ -677,8 +677,14 @@ function start3d() {
         mesh(new T.TorusGeometry(.26, .12, 10, 20), top, 0, 2.02, -.16, body).rotation.x = Math.PI / 2 + .3;
         mesh(new T.BoxGeometry(.24, .22, .05), M('#141416'), 0, 1.86, .26, body);
         [-1, 1].forEach(s => mesh(new T.CylinderGeometry(.012, .012, .3, 6), M('#f2f2f2'), s * .07, 1.7, .3, body));
-        mesh(new T.BoxGeometry(.5, .56, .07), M('#f4f1ea', .9), .44, 1.05, .12, body).rotation.z = .08;
-        mesh(new T.BoxGeometry(.06, 1.05, .03), M('#f4f1ea', .9), .12, 1.6, .3, body).rotation.z = -.62;
+        // bolsa de tela colgada del hombro derecho: las dos asas salen de la bolsa y se juntan en el hombro
+        const tote = M('#f4f1ea', .9), sh = V(.33, 2.0, .02);
+        mesh(new T.BoxGeometry(.5, .56, .08, 2, 2, 1), tote, .52, 1.06, .2, body).rotation.z = .05;
+        [V(.34, 1.33, .2), V(.68, 1.35, .2)].forEach(p0 => {
+          const d = sh.clone().sub(p0), st = mesh(new T.CylinderGeometry(.025, .025, d.length(), 8), tote, 0, 0, 0, body);
+          st.position.copy(p0).addScaledVector(d, .5); st.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+        });
+        mesh(new T.SphereGeometry(.05, 10, 8), tote, sh.x, sh.y, sh.z, body);
       }
     });
     const dolls = [yo, el];
